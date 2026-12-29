@@ -11,4 +11,5 @@ merge_protections:
 queue_rules:
   - name: default
     batch_size: 1
+    branch_protection_injection_mode: merge
     update_method: merge
