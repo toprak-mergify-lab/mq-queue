@@ -1,0 +1,18 @@
+# Own test repository. The job's token has no contents write: it stands for an author who cannot push.
+name: low-rights
+on:
+  workflow_dispatch:
+    inputs: {head: {required: true, type: string}}
+permissions: {contents: read, pull-requests: write}
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - env: {GH_TOKEN: "${{ github.token }}", HEAD: "${{ inputs.head }}"}
+        run: |
+          r=repos/$GITHUB_REPOSITORY; m=$(gh api $r/git/ref/heads/main --jq .object.sha)
+          echo "R head-before $(gh api $r/git/ref/heads/$HEAD --jq .object.sha)"
+          gh api -X PATCH $r/git/refs/heads/$HEAD -f sha=$m >/tmp/a 2>&1 && echo "R control push ALLOWED" || echo "R control push refused: $(grep -o 'HTTP [0-9]*' /tmp/a | head -1)"
+          gh api -X POST $r/merges -f base=$HEAD -f head=main >/tmp/a 2>&1 && echo "R control merge ALLOWED" || echo "R control merge refused: $(grep -o 'HTTP [0-9]*' /tmp/a | head -1)"
+          n=$(gh api -X POST $r/pulls -f title="own test $HEAD" -f head="$HEAD" -f base=main --jq .number); echo "R pull $n"
+          gh api -X PUT $r/pulls/$n/update-branch >/tmp/a 2>&1 && echo "R control update-branch ALLOWED" || echo "R control update-branch refused: $(grep -o 'HTTP [0-9]*' /tmp/a | head -1)"
